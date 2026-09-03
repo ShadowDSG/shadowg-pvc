@@ -42,12 +42,12 @@
             overscroll-behavior-x: none;
         }
 
- 
-     	@media (min-width: 1024px) {
-				html {
-				zoom: 1.15;
-				}
-			}
+
+        @media (min-width: 1024px) {
+            html {
+                zoom: 1.15;
+            }
+        }
 
         body {
             background-image: radial-gradient(circle at top, rgba(15, 23, 42, 0.85) 0%, rgba(2, 6, 23, 0.98) 100%), url('https://pvc-cdn.g0953398466.workers.dev/banner.jpg');
@@ -516,6 +516,33 @@
                 infoContainer.className = "p-2 sm:p-3.5 flex-grow flex items-start";
                 brandBadge.className = "absolute top-1.5 left-1.5 sm:top-3 sm:left-3 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold tracking-wider uppercase bg-slate-950/85 border border-slate-800 text-slate-300 z-10 backdrop-blur-sm";
 
+
+                // --- 處理作者名稱 (只抓取名字) ---
+                let authorName = "";
+                if (figure.credit) {
+                    // 使用正規表達式抓取 <span> 標籤內的文字 (例如抓出 "星際天農")
+                    const spanMatch = figure.credit.match(/<span[^>]*>([^<]+)<\/span>/i);
+                    if (spanMatch && spanMatch[1]) {
+                        authorName = spanMatch[1].trim();
+                    } else {
+                        // 防呆機制：如果未來直接輸入純文字，濾除多餘的贅字
+                        let plainText = figure.credit.replace(/<[^>]+>/g, '').trim();
+                        plainText = plainText.replace(/由.*?網友\s*/, '').replace(/\s*提供/, '').trim();
+                        authorName = plainText;
+                    }
+                }
+
+                // 建立右下角作者標籤
+                let authorBadge;
+                if (authorName) {
+                    authorBadge = document.createElement('span');
+                    // 使用與品牌相同的黑底樣式，但定位在右下角 (bottom-1.5 right-1.5)
+                    authorBadge.className = "absolute bottom-1.5 right-1.5 sm:bottom-3 sm:right-3 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold tracking-wider bg-slate-950/85 border border-slate-800 text-slate-300 z-10 backdrop-blur-sm flex items-center";
+                    authorBadge.innerHTML = `<i class="fa-solid fa-camera text-[7px] sm:text-[8px] mr-1 text-slate-400"></i>${authorName}`;
+                }
+                // ------------------------------
+
+
                 thumbContainer.appendChild(img);
                 thumbContainer.appendChild(overlay);
 
@@ -527,6 +554,11 @@
                 }
 
                 thumbContainer.appendChild(brandBadge);
+
+                if (authorName && authorBadge) {
+                    thumbContainer.appendChild(authorBadge);
+                }
+
 
                 infoContainer.appendChild(title);
                 card.appendChild(thumbContainer);
