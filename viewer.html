@@ -378,6 +378,9 @@
 
             // 接下來的邏輯與你原本的完全相同，繼續使用拿到的 `figure` 物件
             if (figure.credit && aboutCard) {
+                // 避免重複的"提供"字眼：移除末尾的"提供"，再統一加上一次
+                const cleanedCredit = figure.credit.replace(/\s*提供\s*$/, '').trim();
+
                 aboutCard.innerHTML = `
                     <div class="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-handshake"></i>
@@ -386,7 +389,7 @@
                         <h3 class="text-[10px] text-slate-400 font-bold mb-1 tracking-wider uppercase">360° 旋轉寫真協力</h3>
                         <h4 class="text-sm text-slate-200 font-bold mb-2">本次攝影協力</h4>
                         <div class="text-xs text-slate-400 leading-relaxed">
-                            ${figure.credit} 提供
+                            ${cleanedCredit} 提供
                         </div>
                     </div>
                 `;
