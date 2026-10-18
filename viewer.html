@@ -488,9 +488,15 @@
             const radius = 40;
             const circumference = 2 * Math.PI * radius;
 
-            // ✨ 取得該 Mode 的 cacheVersion
-            const currentModeInfo = figure.modes ? figure.modes[currentModeIndex] : null;
-            const cacheVersion = currentModeInfo?.cacheVersion || 0;
+            // ✨ 取得該 Mode 的 cacheVersion（更安全）
+            let cacheVersion = 0;
+            try {
+                if (figure && figure.modes && figure.modes[currentModeIndex]) {
+                    cacheVersion = figure.modes[currentModeIndex].cacheVersion || 0;
+                }
+            } catch (e) {
+                console.warn("無法獲取 cacheVersion:", e);
+            }
 
             for (let i = 1; i <= total; i++) {
                 const img = document.createElement("img");
