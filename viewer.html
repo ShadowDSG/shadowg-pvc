@@ -488,16 +488,20 @@
             const radius = 40;
             const circumference = 2 * Math.PI * radius;
 
+            // ✨ 取得該 Mode 的 cacheVersion
+            const currentModeInfo = figure.modes ? figure.modes[currentModeIndex] : null;
+            const cacheVersion = currentModeInfo?.cacheVersion || 0;
+
             for (let i = 1; i <= total; i++) {
                 const img = document.createElement("img");
-                img.src = `${baseUrl}/${folder}/${i}.JPG`;
+                img.src = `${baseUrl}/${folder}/${i}.JPG?v=${cacheVersion}`;
                 img.className = "max-w-full max-h-full object-contain pointer-events-none absolute opacity-0 invisible drop-shadow-[0_15px_30px_rgba(0,0,0,0.9)] transition-none";
                 img.alt = `Frame ${i}`;
                 img.setAttribute("data-index", i - 1);
 
                 img.onerror = () => {
                     if (!img.dataset.triedLower) {
-                        img.src = `${baseUrl}/${folder}/${i}.jpg`;
+                        img.src = `${baseUrl}/${folder}/${i}.jpg?v=${cacheVersion}`;
                         img.dataset.triedLower = "true";
                     } else {
                         loadedCount++;
