@@ -14,6 +14,12 @@
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
+    <!-- 🌗 日夜模式：在畫面出來前先套用上次的選擇，避免閃一下 -->
+    <script>
+        try { if (localStorage.getItem('shadowG_theme') === 'light') document.documentElement.classList.add('theme-light'); } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="assets/css/theme-toggle.css" />
+
     <style>
         html {
             zoom: 1.0;
@@ -64,6 +70,65 @@
         #viewer-container:fullscreen {
             background-color: #020617;
         }
+
+        /* =========================================================
+           ☀️ 淺色主題：覆寫頁面上用到的深色 Tailwind class
+           照片展示框 (#viewer-container) 和彈出視窗 (.fixed) 維持深色
+           ========================================================= */
+        html.theme-light ::-webkit-scrollbar-track { background: #e2e8f0; }
+        html.theme-light ::-webkit-scrollbar-thumb { background: #94a3b8; }
+
+        html.theme-light .glass-panel:not(#viewer-container):not(#viewer-container *):not(.fixed *) {
+            background: rgba(255,255,255,.72);
+            border-color: rgba(15,23,42,.08);
+        }
+        html.theme-light nav.shadow-lg { --tw-shadow-color: rgba(15,23,42,.06); }
+
+        html.theme-light #dynamic-title { color: #0f172a; }
+
+        html.theme-light .text-slate-100:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #0f172a; }
+        html.theme-light .text-slate-200:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #1e293b; }
+        html.theme-light .text-slate-300:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #334155; }
+        html.theme-light .text-slate-400:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #475569; }
+        html.theme-light .text-slate-500:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #64748b; }
+        html.theme-light .text-violet-400:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #7c3aed; }
+        html.theme-light .text-red-400:not(#viewer-container):not(#viewer-container *):not(.fixed *) { color: #dc2626; }
+
+        html.theme-light .bg-slate-950\/80:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .bg-slate-950\/90:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: rgba(255,255,255,.85); }
+        html.theme-light .bg-slate-900\/90:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: rgba(255,255,255,.9); }
+        html.theme-light .bg-slate-900\/60:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .bg-slate-900\/50:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .bg-slate-900\/40:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: rgba(255,255,255,.6); }
+        html.theme-light .bg-slate-800:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: #e2e8f0; }
+        html.theme-light .bg-red-950\/20:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: rgba(254,226,226,.6); }
+        html.theme-light .bg-violet-950\/10:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: rgba(237,233,254,.55); }
+
+        html.theme-light .border-slate-900\/60:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .border-slate-800:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .border-slate-800\/80:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .border-slate-800\/60:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .border-slate-800\/50:not(#viewer-container):not(#viewer-container *):not(.fixed *),
+        html.theme-light .border-slate-700\/60:not(#viewer-container):not(#viewer-container *):not(.fixed *) { border-color: rgba(15,23,42,.10); }
+        html.theme-light .hover\:border-slate-700:hover:not(#viewer-container):not(#viewer-container *):not(.fixed *) { border-color: rgba(15,23,42,.2); }
+
+        /* 照片展示框：底色原本半透明，淺色背景會透上來，改成實色深底 */
+        html.theme-light #viewer-container { background-color: rgba(15,23,42,.94); border-color: rgba(15,23,42,.25); }
+        /* 開箱文連結：旁邊多了開關，避免被擠成兩行 */
+        #unboxing-link-wrapper a { white-space: nowrap; }
+        /* 返回展廳按鈕 */
+        html.theme-light nav .bg-slate-850 { background-color: #475569; }
+        html.theme-light nav a.hover\:bg-violet-600\/25:hover { color: #5b21b6; }
+        /* 視角切換（未選取的按鈕） */
+        html.theme-light #angle-switcher .hover\:text-white:hover { color: #0f172a; }
+        html.theme-light #angle-switcher .hover\:bg-slate-900\/60:hover { background-color: #e2e8f0; }
+        html.theme-light #angle-switcher { --tw-shadow-color: rgba(15,23,42,.08); }
+        /* 開箱文連結 */
+        html.theme-light #unboxing-link-wrapper a:hover { color: #0369a1; background-color: rgba(224,242,254,.8); }
+        /* 倍率重設按鈕 */
+        html.theme-light #btn-zoom-reset:hover { color: #0f172a; background-color: #cbd5e1; }
+        /* 滑桿軌道 */
+        html.theme-light input[type=range].appearance-none:not(#viewer-container):not(#viewer-container *):not(.fixed *) { background-color: #cbd5e1; }
 
         /* 📱 虛擬全螢幕樣式 (專為不支援原生全螢幕 API 的 iOS iPhone Safari 設計) */
         .pseudo-fullscreen {
@@ -118,9 +183,23 @@
                 </div>
             </div>
 
-            <!-- 右側：平衡版面 -->
-            <div id="unboxing-link-wrapper" class="hidden md:flex justify-end order-3 md:flex-1 min-w-[120px]">
-                <div class="px-4 py-1 invisible pointer-events-none">平衡佔位</div>
+            <!-- 右側：開箱文連結 + 日夜切換開關 -->
+            <div class="hidden md:flex justify-end items-center gap-3 order-3 md:flex-1 min-w-[120px]">
+                <div id="unboxing-link-wrapper" class="flex justify-end">
+                    <div class="px-4 py-1 invisible pointer-events-none">平衡佔位</div>
+                </div>
+                <!-- 🌗 日夜切換開關（窄螢幕會自動變成右下角浮動） -->
+                <div class="tt-wrap" data-float-below="768" title="切換日間 / 夜間模式">
+                    <button class="tt-switch" id="ttSwitch" type="button" role="switch" aria-checked="false" aria-label="日間模式">
+                        <span class="tt-knob" id="ttKnob">
+                            <svg viewBox="0 0 116 108" aria-hidden="true">
+                                <rect id="ttGlowSoft" class="tt-glow-soft" x="8" y="8" width="100" height="92" rx="26" pathLength="100" fill="none" stroke-width="10" stroke-linecap="round"/>
+                                <rect id="ttGlowHard" x="8" y="8" width="100" height="92" rx="26" pathLength="100" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+                            </svg>
+                            <canvas id="ttCanvas"></canvas>
+                        </span>
+                    </button>
+                </div>
             </div>
         </div>
     </nav>
@@ -790,5 +869,8 @@
             setTimeout(() => { dragTips.style.display = "none"; }, 700);
         }
     </script>
+
+    <!-- 🌗 日夜切換開關（全站共用） -->
+    <script src="js/theme-toggle.js"></script>
 </body>
 </html>

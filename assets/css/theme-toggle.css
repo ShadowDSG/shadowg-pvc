@@ -1,0 +1,73 @@
+/* =========================================================
+   🌗 ShadowG 日夜切換開關（全站共用）
+   預設 = 深色（月亮、旋鈕在左）
+   html.theme-light = 淺色（太陽、旋鈕在右）
+   各頁的淺色配色覆寫寫在各自的 <style> 裡
+   ========================================================= */
+
+.tt-wrap { width: 72px; height: 38px; position: relative; flex-shrink: 0; }
+
+.tt-switch {
+    position: absolute; left: 0; top: 0;
+    width: 212px; height: 112px; padding: 0; border: 0; cursor: pointer;
+    transform: scale(.34); transform-origin: 0 0;
+    border-radius: 36px;
+    background: linear-gradient(180deg, #09090b, #151518);
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.05),
+                0 14px 30px -10px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04);
+    transition: background .9s cubic-bezier(.65,0,.35,1), box-shadow .9s cubic-bezier(.65,0,.35,1);
+    -webkit-tap-highlight-color: transparent; outline: none;
+}
+.tt-switch:focus-visible { box-shadow: 0 0 0 8px rgba(150,160,255,.6), inset 0 3px 10px rgba(0,0,0,.8); }
+
+.tt-knob {
+    position: absolute; top: 10px; left: 10px; width: 100px; height: 92px; border-radius: 26px;
+    transform: translateX(0);
+    background: linear-gradient(160deg, rgba(120,122,135,.85) 0%, rgba(70,72,84,.85) 50%, rgba(40,41,50,.9) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -10px 18px rgba(130,140,255,.28),
+                0 8px 18px -4px rgba(0,0,0,.7), 0 0 30px rgba(120,130,255,.3);
+    transition: background .9s cubic-bezier(.65,0,.35,1), box-shadow .9s cubic-bezier(.65,0,.35,1);
+    will-change: transform;
+}
+.tt-switch:hover .tt-knob { filter: brightness(1.08); }
+.tt-knob canvas { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; transform: translate(-50%,-50%); }
+.tt-knob svg { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); overflow: visible; pointer-events: none; }
+.tt-glow-soft { filter: blur(5px); }
+
+html.theme-light .tt-switch {
+    background: linear-gradient(180deg, #e4e3df, #efeeeb);
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.14), inset 0 -1px 0 rgba(255,255,255,.9),
+                0 14px 30px -12px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.8);
+}
+html.theme-light .tt-switch:focus-visible { box-shadow: 0 0 0 8px rgba(255,170,40,.6), inset 0 3px 8px rgba(0,0,0,.14); }
+html.theme-light .tt-knob {
+    transform: translateX(92px);
+    background: linear-gradient(160deg, #ffffff 0%, #f4f2ec 55%, #ebe7dd 100%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -6px 14px rgba(255,190,90,.18),
+                0 6px 14px -4px rgba(0,0,0,.22), 0 0 28px rgba(255,170,40,.35);
+}
+
+/* 📱 窄螢幕：JS 會把開關搬到 body 並加上 .tt-floating，固定在右下角 */
+.tt-wrap.tt-floating {
+    position: fixed; right: 14px; bottom: 16px; z-index: 60; margin: 0 !important;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,.45));
+}
+html.theme-light .tt-wrap.tt-floating { filter: drop-shadow(0 6px 14px rgba(15,23,42,.18)); }
+
+/* ☀️ 淺色背景層：疊在原本的深色背景上，切換時淡入淡出 */
+body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(circle at top, rgba(248,250,252,.90) 0%, rgba(226,232,240,.96) 100%);
+    opacity: 0; transition: opacity .9s cubic-bezier(.65,0,.35,1);
+}
+html.theme-light body::before { opacity: 1; }
+
+/* 切換的那一瞬間讓所有顏色一起漸變 */
+html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+    transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter !important;
+    transition-duration: .6s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tt-switch, .tt-knob, body::before { transition: none; }
+}
