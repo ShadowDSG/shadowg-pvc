@@ -214,8 +214,480 @@
             .tt-switch, .tt-knob, body::before { transition: none; }
         }
     </style>
+
+    <!-- ===== 過場動畫（Three.js）：importmap 必須在所有 type="module" script 之前 ===== -->
+    <script>
+        // 看過過場動畫的老訪客：在畫面出現前就把它藏起來，避免閃一下黑畫面
+        try {
+            if (localStorage.getItem('shadowG_introSeen_v1') && !/[?&]intro\b/.test(location.search))
+                document.documentElement.classList.add('sg-intro-seen');
+        } catch (e) {}
+    </script>
+    <style>html.sg-intro-seen #sg-intro3 { display: none !important; }</style>
+    <script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+} }
+</script>
+    <style>
+  #sg-intro3 {
+    position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #1e1b4b 0%, #0b1023 55%, #020617 100%);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  #sg-intro3 canvas { position: absolute; inset: 0; pointer-events: none; }
+  #sg-intro3 canvas { width: 100%; height: 100%; display: block; }
+
+
+  #sg-intro3 .sg3-vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(2,6,23,.85) 100%); }
+  #sg-intro3 .sg3-grain { position: absolute; inset: -50%; pointer-events: none; opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: sg3-grain .5s steps(4) infinite; }
+
+  #sg-intro3 .sg3-ui { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease; }
+  #sg-intro3.exiting .sg3-ui { opacity: 0; }
+  #sg-intro3 .sg3-top, #sg-intro3 .sg3-bottom { position: absolute; left: 0; right: 0; display: flex; gap: 16px;
+    justify-content: space-between; padding: 0 32px;
+    font: 600 11px/1 ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: .25em; color: #64748b; }
+  #sg-intro3 .sg3-top { top: 28px; } #sg-intro3 .sg3-bottom { bottom: 28px; }
+  #sg-intro3 .sg3-top b { color: #c4b5fd; font-weight: 700; }
+  #sg-intro3 #sg3-status { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .12em; }
+  #sg-intro3 .sg3-bar { position: absolute; left: 32px; right: 32px; bottom: 52px; height: 2px;
+    background: rgba(100,116,139,.25); border-radius: 2px; overflow: hidden; }
+  #sg-intro3 .sg3-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8b5cf6, #e879f9); }
+
+  #sg-intro3 .sg3-title { position: absolute; left: 0; right: 0; bottom: 11vh; text-align: center; transition: opacity .6s; }
+  #sg-intro3 .sg3-title.hide { opacity: 0; }
+  #sg-intro3 .sg3-title h1 { margin: 0; font-size: clamp(26px, 5vw, 50px); font-weight: 800; color: #f5f3ff;
+    letter-spacing: .08em; text-shadow: 0 0 24px rgba(139,92,246,.8), 0 2px 10px #000; }
+  #sg-intro3 .sg3-title h1 span { display: inline-block; opacity: 0; transform: translateY(18px) rotateX(70deg);
+    transition: opacity .5s ease, transform .6s cubic-bezier(.2,1.4,.4,1); }
+  #sg-intro3 .sg3-title.show h1 span { opacity: 1; transform: none; }
+  #sg-intro3 .sg3-title p { margin: 14px 0 0; font: 600 clamp(10px, 1.3vw, 13px)/1 ui-monospace, Consolas, monospace;
+    letter-spacing: .55em; color: #a78bfa; opacity: 0; transition: opacity .8s ease .6s; text-shadow: 0 1px 6px #000; }
+  #sg-intro3 .sg3-title.show p { opacity: 1; }
+
+  #sg-intro3 .sg3-flash { position: absolute; inset: 0; background: #f5f3ff; opacity: 0; pointer-events: none; }
+  #sg-intro3 .sg3-flash.go { animation: sg3-flash .5s ease-out; }
+
+  #sg3-skip { position: absolute; top: 56px; right: 32px;
+    background: transparent; color: #94a3b8; border: 1px solid rgba(148,163,184,.3);
+    border-radius: 999px; padding: 6px 16px; font-size: 12px; letter-spacing: .1em; cursor: pointer;
+    transition: background .2s, color .2s; }
+  #sg3-skip:hover { background: rgba(139,92,246,.3); color: #fff; }
+  #sg-intro3.exiting #sg3-skip { opacity: 0; pointer-events: none; }
+
+  @keyframes sg3-flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  @keyframes sg3-grain { 0%{transform:translate(0,0)} 25%{transform:translate(-5%,3%)} 50%{transform:translate(4%,-4%)} 75%{transform:translate(-3%,-2%)} 100%{transform:translate(2%,5%)} }
+
+  @media (max-width: 640px) {
+    #sg-intro3 .sg3-top, #sg-intro3 .sg3-bottom { padding: 0 18px; font-size: 10px; letter-spacing: .15em; }
+    #sg-intro3 .sg3-bar { left: 18px; right: 18px; }
+    #sg-intro3 .sg3-hide-m { display: none; }
+    #sg3-skip { right: 18px; }
+  }
+</style>
+    <!-- ===== 過場動畫 head 結束 ===== -->
 </head>
 <body class="text-slate-100 font-sans min-h-screen relative overflow-x-hidden antialiased selection:bg-purple-600 selection:text-white">
+
+    <!-- ===== 過場動畫（只在第一次進站播放）：轉台開場 → 照片走馬燈 → 印樣牆 ===== -->
+<div id="sg-intro3" aria-hidden="true">
+  <canvas></canvas>
+  <div class="sg3-vignette"></div>
+  <div class="sg3-ui">
+    <div class="sg3-top"><span><b>ShadowG</b> STUDIO</span><span id="sg3-status">LOADING ROLL</span></div>
+    <div class="sg3-title">
+      <h1 id="sg3-h1">ShadowG 的攝影小屋</h1>
+      <p>360° FIGURE STUDIO</p>
+    </div>
+    <div class="sg3-bar"><i id="sg3-bar"></i></div>
+    <div class="sg3-bottom"><span>CONTACT SHEET · <span id="sg3-count">00</span>/36</span><span class="sg3-hide-m">ROLL Nº 360</span></div>
+  </div>
+  <div class="sg3-flash"></div>
+  <button id="sg3-skip" type="button">略過 ›</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- 設定 ---------- */
+const INTRO_KEY = 'shadowG_introSeen_v1';   // 只有第一次進站才播。改了動畫想讓大家再看一次，把 v1 改成 v2（<head> 裡那行也要一起改）
+const forcePlay = new URLSearchParams(location.search).has('intro');   // 網址加 ?intro 可以強制重播
+const OPEN_MIN = 2.8, OPEN_MAX = 5.0;   // 開場轉台至少播 2.8 秒；照片最慢等到 5 秒，沒載完的格子就先空著
+// 照片段（從快門閃光那一刻起算，秒）
+const FLY = 1.0, MORPH_START = 2.1, MORPH_END = 3.3, SEL_AT = 3.9, EXIT_AT = 4.7, EXIT_DUR = 1.4;
+
+/* ---------- 你挑的照片：最多 36 隻，第 1 隻會放在正中間、最後鏡頭衝進去那格 ----------
+   檔名就是首頁縮圖 thumbs/ 後面那段。少於 36 隻會自動重複補滿。 */
+const CDN = 'https://pvc-cdn.g0953398466.workers.dev/thumbs/';
+const PICKS = [
+  ['fig_12j4v94k_639274634845893023.jpg','アークナイツ アーミヤ 時巡る花園VER.'],
+  ['fig_qriscbj6_639240002854798400.jpg','ブラウンダスト2 デイドリーム・バニー モルフェア'],
+  ['fig_y9m5zycu.jpg','少女前線 M4 SOPMOD II 酒席的掃蕩者ver. 1/7'],
+  ['fig_098awzan.jpg','キタサンブラック/北部玄駒'],
+  ['fig_bl0w6wkr.jpg','アリス スイートホーム'],
+  ['fig_0pt3gx7d.jpg','死ノ宮かんな セクシーバニーVer.'],
+  ['fig_np8w4fw9.jpg','イヴ Sugar High ver'],
+  ['fig_1k2v60og.jpg','弱电波 宮前詩帆 宴會禮服Ver'],
+  ['fig_p26cvqcu.jpg','黒猫 水着メイドver.'],
+  ['fig_vw4atise.JPG','大鳳 放學後的甜蜜時光 Ver.'],
+  ['fig_pxq740by.JPG','阿離'],
+  ['fig_lhhhrmd6_639200547029734878.jpg','セントルイス Luxury Handle Ver.'],
+  ['fig_pc3j4eno.jpg','レミリア・スカーレット'],
+  ['fig_kdr4i4j3.JPG','初音未來 15th Anniversary Ver.'],
+  ['138.jpg','濁心スカジ'],
+  ['133.jpg','フランドール・スカーレット'],
+  ['149.jpg','ドリームテック シュタインズ・ゲート 牧瀬紅莉栖 白衣style'],
+  ['fig_u2b6gvqv_639312108401591310.jpg','碧藍航線 貝奇 週年紀念'],
+  ['fig_7z3uzx9u_639296453953135282.jpg','向坂環 20周年Ver.'],
+  ['fig_e45j0vg9_639291478551756529.jpg','美園りんご バニーVer.'],
+  ['fig_wbz38jxn_639291365132988455.jpg','朝凪 午間的風平浪靜'],
+  ['fig_kc2gf9n5_639291155869438867.jpg','火之浦奈奈花 體操服Ver.'],
+  ['fig_dgjouspx.jpg','流螢 春日手信Ver.'],
+  ['fig_s5k8flu8.jpg','Lycoris Recoil 莉可麗絲 錦木千束 1/7'],
+  ['fig_nfih2y8r.jpg','陽奈(禮服)'],
+  ['fig_89gp4ofw.jpg','イヴ・HAND CUFFS Ver.'],
+  ['fig_7totba77.jpg','宮園薰'],
+  ['fig_2zsg1mrq.jpg','Colors:RED'],
+  ['fig_kxt9oclg.jpg','Colors:BLUE'],
+  ['fig_o8j1vqri.jpg','可畏 甜蜜時光Ver.'],
+  ['GSX_9939.jpg','能代 氷は少なめに？'],
+  ['fig_q1x0axze.jpg','宇宙警察'],
+  ['152.jpg','Myethos-英雄聯盟 靈魂蓮華 阿璃'],
+  ['143.jpg','戦慄のタツマキ'],
+  ['153.jpg','BiCute Bunnies Figure チェンソーマン ーパワーー'],
+  ['154.jpg','BiCute Bunnies Figure チェンソーマン ーマキマー'],
+];
+
+const root = document.getElementById('sg-intro3');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seen = false;
+try { seen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
+
+if (root && (reduceMotion || seen) && !forcePlay) root.remove();
+else if (root) run();
+
+function run() {
+  const prevOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+
+  const h1 = document.getElementById('sg3-h1');
+  h1.innerHTML = [...h1.textContent].map((c, i) =>
+    `<span style="transition-delay:${i * 45}ms">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+
+  const canvas = root.querySelector('canvas');
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  gl.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
+  // 你的網站在 html/body 設了 zoom，所以尺寸用動畫層自己的 clientWidth/Height
+  const vw = () => root.clientWidth, vh = () => root.clientHeight;
+  gl.setSize(vw(), vh(), false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, vw() / vh(), 0.05, 100);
+
+  /* ================= 第一段：攝影棚轉台（同時在背景準備照片） ================= */
+  scene.add(new THREE.AmbientLight(0x6366f1, 0.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 5, 4); scene.add(key);
+  const violet = new THREE.PointLight(0xa855f7, 40, 20); violet.position.set(-3, 2.5, 2); scene.add(violet);
+  const cyan = new THREE.PointLight(0x22d3ee, 18, 20); cyan.position.set(3, 1, -3); scene.add(cyan);
+
+  const turntable = new THREE.Group(); scene.add(turntable);
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 0.25, 64),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35, transparent: true, opacity: 0, depthWrite: false }));
+  turntable.add(pedestal);
+  const topGlow = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.52, 96),
+    new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+  topGlow.rotation.x = -Math.PI / 2; topGlow.position.y = 0.13; turntable.add(topGlow);
+  const orbit = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.23, 160),
+    new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+  orbit.rotation.x = -Math.PI / 2; orbit.position.y = 0.02; scene.add(orbit);
+
+  // 36 格刻度 = 36 張照片的載入進度
+  const ticks = [], OFF = new THREE.Color(0x334155), ON = new THREE.Color(0xc4b5fd);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, i % 9 === 0 ? 0.32 : 0.18),
+      new THREE.MeshBasicMaterial({ color: OFF.clone(), transparent: true, opacity: 0 }));
+    m.position.set(Math.sin(a) * 2.5, 0.02, Math.cos(a) * 2.5); m.rotation.y = a;
+    scene.add(m); ticks.push(m);
+  }
+
+  const gem = new THREE.Group(); gem.position.y = 1.15;
+  const gemGeo = new THREE.IcosahedronGeometry(0.85, 0);
+  const gemMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, metalness: 0.55, roughness: 0.2, flatShading: true,
+    emissive: 0x2e1065, emissiveIntensity: 0.8, transparent: true });
+  gem.add(new THREE.Mesh(gemGeo, gemMat));
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(gemGeo),
+    new THREE.LineBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.8 }));
+  edges.scale.setScalar(1.002); gem.add(edges);
+  gem.scale.setScalar(0.001); turntable.add(gem);
+
+  const PN = vw() < 640 ? 700 : 1200;
+  const pStart = new Float32Array(PN * 3), pTarget = new Float32Array(PN * 3), pDelay = new Float32Array(PN), pPos = new Float32Array(PN * 3);
+  for (let i = 0; i < PN; i++) {
+    const d = new THREE.Vector3().randomDirection().multiplyScalar(8 + Math.random() * 8);
+    pStart.set([d.x, d.y, d.z], i * 3);
+    const a = Math.random() * Math.PI * 2, r = 2.7 + Math.random() * 0.9;
+    pTarget.set([Math.cos(a) * r, 0.05 + (Math.random() - 0.5) * 0.25 + (Math.random() < 0.08 ? Math.random() * 2.2 : 0), Math.sin(a) * r], i * 3);
+    pDelay[i] = Math.random() * 0.6;
+  }
+  pPos.set(pStart);
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({ color: 0xa78bfa, size: 0.045, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const stars = new THREE.Points(pGeo, pMat);
+  turntable.add(stars);
+
+  /* ================= 照片：背景下載 → 縮小 → 拼成一張圖 ================= */
+  const N = 36, CW = 160, CH = 200, COLS = 6, ROWS = Math.ceil(N / COLS);
+  const atlas = document.createElement('canvas');
+  atlas.width = CW * COLS; atlas.height = CH * ROWS;
+  const g = atlas.getContext('2d');
+  g.fillStyle = '#0f172a'; g.fillRect(0, 0, atlas.width, atlas.height);
+  const tex = new THREE.CanvasTexture(atlas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 4;
+
+  const portrait0 = innerWidth / innerHeight < 1;
+  const SEL = portrait0 ? 2 * 6 + 2 : 1 * 9 + 4;     // 正中間那格
+  const list = PICKS.map(([f, t]) => [CDN + f, t]);
+  const titles = [];
+  let doneCount = 0;
+  function drawLabel(slot) {
+    const x = (slot % COLS) * CW, y = Math.floor(slot / COLS) * CH, s = String(slot + 1).padStart(2, '0');
+    g.font = '700 15px ui-monospace, Consolas, monospace';
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s, x + 9, y + CH - 9);
+    g.fillStyle = '#f5f3ff'; g.fillText(s, x + 8, y + CH - 10);
+  }
+  for (let k = 0; k < N; k++) {
+    const slot = (k + SEL) % N;                       // 第 k 隻放在第 slot 格（第 1 隻在正中間）
+    const [src, title] = list[k % list.length];
+    titles[slot] = title;
+    drawLabel(slot);
+    fetch(src, { mode: 'cors' })
+      .then(r => r.ok ? r.blob() : Promise.reject(r.status))
+      .then(b => createImageBitmap(b, { resizeWidth: CW * 2, resizeQuality: 'high' }))
+      .then(bm => {
+        const x = (slot % COLS) * CW, y = Math.floor(slot / COLS) * CH;
+        const s = Math.max(CW / bm.width, CH / bm.height), w = bm.width * s, h = bm.height * s;
+        g.save(); g.beginPath(); g.rect(x, y, CW, CH); g.clip();
+        g.drawImage(bm, x + (CW - w) / 2, y + (CH - h) / 2, w, h);
+        g.restore(); drawLabel(slot); bm.close?.();
+      })
+      .catch(() => {})
+      .finally(() => { doneCount++; });
+  }
+
+  /* ================= 第二段：照片走馬燈 → 印樣牆 ================= */
+  const W = 0.6, H = 0.75, RAD = 3.8, RING_Y = 0.9, B = 0.035;
+  const frameGeo = new THREE.PlaneGeometry(W + B * 2, H + B * 2);
+  const burst = new THREE.Vector3(0, 1.15, 0);
+  const cards = [];
+  for (let i = 0; i < N; i++) {
+    const geo = new THREE.PlaneGeometry(W, H);
+    const u0 = (i % COLS) / COLS, v1 = 1 - Math.floor(i / COLS) / ROWS, du = 1 / COLS, dv = 1 / ROWS;
+    const uv = geo.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, u0 + uv.getX(j) * du, v1 - dv + uv.getY(j) * dv);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+    const fmat = new THREE.MeshBasicMaterial({ color: 0x3b3f5c, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+    const frame = new THREE.Mesh(frameGeo, fmat); frame.position.z = -0.002;
+    const card = new THREE.Group(); card.add(frame, new THREE.Mesh(geo, mat));
+    card.userData = { mat, fmat,
+      fromQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)),
+      delay: i * 0.012 };
+    scene.add(card); cards.push(card);
+  }
+
+  let layout;
+  function computeLayout() {
+    const portrait = innerWidth / innerHeight < 1;
+    const cols = portrait ? 6 : 9, rows = N / cols, sx = 0.7, sy = 0.86;
+    const gw = (cols - 1) * sx + W, gh = (rows - 1) * sy + H;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const camZ = Math.max((gh / 2) / tanH, (gw / 2) / (tanH * camera.aspect)) * 1.25 + 0.3;
+    layout = { cols, rows, sx, sy, camZ, ringCamZ: portrait ? 12 : 8.5, portrait };
+  }
+  computeLayout();
+  const gridPos = (i, out) => {
+    const { cols, rows, sx, sy } = layout, c = i % cols, r = Math.floor(i / cols);
+    return out.set((c - (cols - 1) / 2) * sx, ((rows - 1) / 2 - r) * sy + 0.3, 0);
+  };
+
+  /* ---------- 工具 ---------- */
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const easeOut = x => 1 - Math.pow(1 - x, 3);
+  const easeInOut = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const easeBack = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+  const barEl = document.getElementById('sg3-bar');
+  const countEl = document.getElementById('sg3-count');
+  const statusEl = document.getElementById('sg3-status');
+  const titleEl = root.querySelector('.sg3-title');
+  const flashEl = root.querySelector('.sg3-flash');
+  const flash = () => { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); };
+
+  const ringQ = new THREE.Quaternion(), idQ = new THREE.Quaternion(), flipQ = new THREE.Quaternion();
+  const yAxis = new THREE.Vector3(0, 1, 0), xAxis = new THREE.Vector3(1, 0, 0);
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), selPos = new THREE.Vector3();
+  const camA = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3(), lookB = new THREE.Vector3();
+  const SEL_COLOR = new THREE.Color(0xe879f9), FRAME_COLOR = new THREE.Color(0x3b3f5c);
+
+  let photoAt = 0, spin = 0, sweep = 0, last = performance.now();
+  let exitAt = Infinity, quitAt = Infinity, exiting = false, flashed = false, titleShown = false, done = false;
+  let lastCount = -1, lastStatus = '', lastBar = -1;
+  let t0 = 0;
+
+  function skip() {
+    if (!t0) start();
+    const t = (performance.now() - t0) / 1000;
+    if (photoAt) exitAt = Math.min(exitAt, t);
+    else quitAt = Math.min(quitAt, t);                // 還在開場就按略過：直接淡出
+  }
+  document.getElementById('sg3-skip').addEventListener('click', skip);
+  const onKey = e => { if (['Escape', 'Enter', ' '].includes(e.key)) skip(); };
+  addEventListener('keydown', onKey);
+  function onResize() { camera.aspect = vw() / vh(); camera.updateProjectionMatrix(); gl.setSize(vw(), vh(), false); computeLayout(); }
+  addEventListener('resize', onResize);
+
+  function frame(now) {
+    if (done) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+    // 照片準備好（或等太久）→ 快門閃光，切到照片段。貼圖只在這一刻上傳一次
+    if (!photoAt && quitAt === Infinity && t >= OPEN_MIN && (doneCount >= N || t >= OPEN_MAX)) {
+      photoAt = t; exitAt = t + EXIT_AT;
+      tex.needsUpdate = true; flash();
+    }
+    const tp = photoAt ? t - photoAt : -1;
+
+    /* ---- 第一段：轉台 ---- */
+    const fadeA = photoAt ? 1 - seg(tp, 0, 0.6) : 1;
+    if (t < 2.4) {
+      for (let i = 0; i < PN; i++) {
+        const u = easeOut(clamp((t - pDelay[i]) / 1.6)), k = i * 3;
+        pPos[k] = pStart[k] + (pTarget[k] - pStart[k]) * u;
+        pPos[k + 1] = pStart[k + 1] + (pTarget[k + 1] - pStart[k + 1]) * u;
+        pPos[k + 2] = pStart[k + 2] + (pTarget[k + 2] - pStart[k + 2]) * u;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+    }
+    const s = easeOut(seg(t, 0.5, 1.5)) * fadeA;
+    pedestal.material.opacity = s; topGlow.material.opacity = s * 0.9; orbit.material.opacity = s * 0.6;
+    // 淡出後直接隱藏：透明度 0 的物體仍會擋住後面的照片（深度），所以要整個拿掉
+    const showA = s > 0.01;
+    pedestal.visible = topGlow.visible = orbit.visible = gem.visible = showA;
+    ticks.forEach(m => { m.visible = showA; });
+    const gemShrink = photoAt ? 1 - easeInOut(seg(tp, 0, 0.35)) : 1;
+    gem.scale.setScalar(Math.max(0.001, easeBack(seg(t, 0.9, 1.8)) * gemShrink));
+    gem.position.y = 1.15 + Math.sin(t * 1.6) * 0.06;
+    gem.rotation.x = Math.sin(t * 0.7) * 0.25; gem.rotation.y += 0.012;
+    gemMat.emissiveIntensity = 0.7 + Math.sin(t * 3) * 0.25;
+    // 刻度：跟著真實載入進度亮起（也不會比動畫節奏快）
+    const lit = Math.min(doneCount, Math.floor(seg(t, 0.8, OPEN_MIN) * 36 + 0.0001));
+    sweep += (lit / 36 - sweep) * Math.min(1, dt * 6);
+    ticks.forEach((m, i) => {
+      m.material.opacity = s;
+      const on = i < lit;
+      m.material.color.lerp(on ? ON : OFF, 0.25);
+      m.scale.y = on ? 1 + Math.max(0, 1 - (sweep * 36 - i)) * 4 : 1;
+    });
+    turntable.rotation.y = -sweep * Math.PI * 2 + t * 0.15;
+
+    /* ---- 第二段：照片 ---- */
+    const morph = photoAt ? easeInOut(seg(tp, MORPH_START, MORPH_END)) : 0;
+    pMat.opacity = 0.9 * Math.max(fadeA, 0.3) * (1 - morph);
+    stars.visible = pMat.opacity > 0.01;
+    const ex = exiting ? easeInOut(clamp((t - exitAt) / EXIT_DUR)) : 0;
+    const selOn = photoAt && tp > SEL_AT;
+    gridPos(SEL, selPos);
+    if (photoAt) {
+      spin += (4 * (1 - easeOut(seg(tp, 0, 2.4))) + 0.25) * dt;
+      for (let i = 0; i < N; i++) {
+        const c = cards[i], { fromQ, delay, mat, fmat } = c.userData;
+        const a = (i / N) * Math.PI * 2 + spin;
+        vA.set(Math.sin(a) * RAD, RING_Y, Math.cos(a) * RAD);
+        ringQ.setFromAxisAngle(yAxis, a);
+        const fly = easeOut(seg(tp, delay, delay + FLY));
+        c.position.copy(burst).lerp(vA, fly).lerp(gridPos(i, vB), morph);
+        flipQ.setFromAxisAngle(xAxis, (1 - seg(tp, MORPH_START + i * 0.012, MORPH_END)) * Math.PI * morph);
+        c.quaternion.copy(fromQ).slerp(ringQ, fly).slerp(idQ, morph).multiply(flipQ);
+        c.scale.setScalar(0.3 + 0.7 * fly);
+        const facing = Math.cos(a) * 0.5 + 0.5;
+        const scan = Math.sin(seg(tp, MORPH_END - 0.2 + i * 0.022, MORPH_END + i * 0.022) * Math.PI);
+        const isSel = i === SEL;
+        let b = (0.35 + facing * 0.55) * (1 - morph) + (0.65 + scan * 0.35) * morph;
+        if (isSel && selOn) b = 1;
+        mat.color.setScalar(Math.min(1, b));
+        let op = fly; if (exiting && !isSel) op *= 1 - ex;
+        mat.opacity = op; fmat.opacity = op;
+        if (isSel && selOn) fmat.color.copy(SEL_COLOR).multiplyScalar(0.75 + Math.sin(t * 9) * 0.25);
+        else fmat.color.copy(FRAME_COLOR);
+      }
+    }
+
+    /* ---- 文字 ---- */
+    const cnt = photoAt ? 36 : lit;
+    if (cnt !== lastCount) { lastCount = cnt; countEl.textContent = String(cnt).padStart(2, '0'); }
+    const total = photoAt ? photoAt + EXIT_AT : OPEN_MIN + EXIT_AT;
+    const bar = Math.round(clamp(t / total) * 100);
+    if (bar !== lastBar) { lastBar = bar; barEl.style.width = bar + '%'; }
+    const st = !photoAt ? 'LOADING ROLL' : tp < MORPH_END ? 'DEVELOPING' : !selOn ? 'CONTACT SHEET' : `SELECTED · ${titles[SEL] || ''}`;
+    if (st !== lastStatus) { lastStatus = st; statusEl.textContent = st; }
+    if (!titleShown && t > 1.4) { titleShown = true; titleEl.classList.add('show'); }
+    if (photoAt && tp > MORPH_START) titleEl.classList.add('hide');
+
+    /* ---- 相機：轉台環繞 → 走馬燈 → 印樣牆 → 衝進第 1 隻 ---- */
+    const pf = layout.portrait ? 1.55 : 1;
+    const ang = -0.5 + t * 0.22, R = (7.5 - easeOut(seg(t, 0, 3)) * 1.0) * pf;
+    camA.set(Math.sin(ang) * R, 2.3, Math.cos(ang) * R);
+    look.set(0, 0.8, 0);
+    if (photoAt) {
+      const k = easeInOut(seg(tp, 0, 1.2));
+      camPos.set(Math.sin(t * 0.12) * 1.2, 1.9, layout.ringCamZ);
+      camA.lerp(camPos, k); look.lerp(lookB.set(0, RING_Y, 0), k);
+      camA.lerp(camPos.set(0, 0.3, layout.camZ), morph); look.lerp(lookB.set(0, 0.3, 0), morph);
+      if (exiting) { camA.lerp(vA.copy(selPos).setZ(0.55), ex); look.lerp(selPos, ex); }
+    }
+    camera.position.copy(camA); camera.lookAt(look);
+
+    /* ---- 收尾 ---- */
+    if (!exiting && (t >= exitAt || t >= quitAt)) {
+      exiting = true; root.classList.add('exiting');
+      try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+    }
+    if (exiting) {
+      const from = quitAt < Infinity ? quitAt : exitAt + EXIT_DUR * 0.62;
+      const to = quitAt < Infinity ? quitAt + 0.5 : exitAt + EXIT_DUR + 0.3;
+      if (!flashed && quitAt === Infinity && t > exitAt + EXIT_DUR * 0.6) { flashed = true; flash(); }
+      root.style.opacity = (1 - seg(t, from, to)).toFixed(3);
+      if (t > to) return finish();
+    }
+
+    gl.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  // 先在背景把所有著色程式編譯好、貼圖先配置好，播放途中才不會臨時編譯而卡一下
+  function start() { if (t0) return; t0 = last = performance.now(); requestAnimationFrame(frame); }
+  try { gl.initTexture(tex); } catch (e) {}
+  (gl.compileAsync ? gl.compileAsync(scene, camera) : Promise.resolve(gl.compile(scene, camera))).then(start, start);
+  setTimeout(start, 1200);   // 最多等 1.2 秒
+
+  function finish() {
+    done = true;
+    removeEventListener('resize', onResize);
+    removeEventListener('keydown', onKey);
+    scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+    tex.dispose(); gl.dispose();
+    root.remove();
+    document.documentElement.style.overflow = prevOverflow;
+    dispatchEvent(new Event('sg-intro-done'));
+  }
+}
+</script>
+    <!-- ===== 過場動畫結束 ===== -->
 
     <div class="absolute inset-0 overflow-hidden pointer-events-none z-0 max-w-full">
         <div class="glowing-orb"></div>
